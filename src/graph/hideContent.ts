@@ -1,5 +1,5 @@
-import type { GraphGroup } from './buildGraph';
-import type { VisibleGraph, VisibleNode } from './foldGraph';
+import type { FullGraph } from './buildGraph';
+import type { VisibleGraph, VisibleGroup, VisibleNode } from './foldGraph';
 
 /**
  * Hides the content of nodes and groups, leaving only names and arrows. Arrows are not merged:
@@ -32,7 +32,7 @@ export function hideContent(graph: VisibleGraph, hidden: ReadonlySet<string>): V
   }
   return { nodes: [...nodes.values()], groups: graph.groups.filter((g) => !groups.has(g.id)), edges };
 
-  function toNode(group: GraphGroup, members: VisibleNode[]): VisibleNode {
+  function toNode(group: VisibleGroup, members: VisibleNode[]): VisibleNode {
     return {
       id: group.id,
       kind: 'group',
@@ -50,8 +50,12 @@ export function hideContent(graph: VisibleGraph, hidden: ReadonlySet<string>): V
         .flatMap((n) => n.exits)
         .filter((e) => e.targetGroup !== group.id)
         .toSorted((a, b) => Number(a.canFold) - Number(b.canFold)),
+      branches: group.branches,
       isCompact: true,
       members: members.map((n) => n.id),
     };
   }
 }
+
+/** Everything with content to hide: all groups, and the nodes inside them too, so that an opened group shows only names. */
+export const listContents = (full: FullGraph): string[] => [...full.groups.keys(), ...full.nodes.keys()];

@@ -4,8 +4,8 @@ import type { ApiException, ApiMethod, ApiSchema } from '../schema/types';
 import { NO_OFFSETS, arrange, moveTo } from './arrange';
 import { FILTERS, MIDDLEWARES, buildGraph, type FullGraph } from './buildGraph';
 import { findExceptionPath, listExceptions } from './exceptionPath';
-import { edgesToOpen, foldGraph, titleOf, type VisibleGraph } from './foldGraph';
-import { hideContent } from './hideContent';
+import { edgesToOpen, foldGraph, listBranches, titleOf, type VisibleGraph } from './foldGraph';
+import { hideContent, listContents } from './hideContent';
 import { THROW_ARROW, branchText, contentOf, placeGraph, toPath, type PlacedGraph } from './layout';
 import { findUsages } from './reach';
 import { getRevealViewport, getStartViewport, keepInPlace } from './viewport';
@@ -337,6 +337,78 @@ describe('foldGraph', () => {
     expect([...edgesToOpen(full, ['p'])].sort()).toEqual(['a→b', 'b→p']);
     expect([...edgesToOpen(full, ['before:e'])]).toEqual(['before:m→before:e']);
     expect([...edgesToOpen(full, ['a', 'before:m'])]).toEqual([]);
+  });
+});
+
+describe('all branches', () => {
+  // Methods s1 and s2 are in one group S. s1 calls s2 inside the group, and both call x outside it.
+  const service = () => {
+    const schema = makeSchema({ a: [direct('s1')], s1: [direct('s2'), direct('x')], s2: [direct('x'), direct('y')], x: [], y: [] });
+    schema.methods.s1!.type = schema.methods.s2!.type = 'S';
+    return buildGraph(schema, 0);
+  };
+  const S = 'type:Test.S';
+
+  it('of a method are all its calls, of a group only those that go out of it', () => {
+    expect(listBranches(service(), 's1').sort()).toEqual(['s1→s2', 's1→x']);
+    expect(listBranches(service(), S).sort()).toEqual(['s1→x', 's2→x', 's2→y']);
+    expect(listBranches(service())).toHaveLength(5);
+  });
+
+  it('of a group fold without hiding its own methods', () => {
+    const full = service();
+    const { nodes, groups } = foldGraph(full, new Set(listBranches(full, S)));
+    expect(nodes.map((n) => n.id)).toEqual(['a', 's1', 's2']);
+    expect(groups.find((g) => g.id === S)!.branches).toBe('folded');
+    // s1 still has an open arrow to s2.
+    expect(nodes.map((n) => n.branches)).toEqual(['unfolded', 'unfolded', 'folded']);
+  });
+
+  it('are nothing to fold for a method without calls and for a group that calls nothing outside', () => {
+    const { nodes, groups } = foldGraph(service(), new Set());
+    expect(nodes.find((n) => n.id === 'x')!.branches).toBeNull();
+    expect(groups.map((g) => [g.title, g.branches])).toEqual([['Type_a', 'unfolded'], ['S', 'unfolded'], ['Type_x', null], ['Type_y', null]]);
+  });
+
+  it('of the whole graph fold down to the pipeline and the action, and unfold one level at a time', () => {
+    const full = buildGraph(sampleSchema(), GET_ORDER);
+    const all = listBranches(full);
+    expect(foldGraph(full, new Set(all)).nodes.map((n) => n.name)).toEqual(['InvokeAsync', 'UseExceptionHandler', 'GetById']);
+
+    const toService = full.edges.find((e) => titleOf(full.nodes.get(e.target)!) === 'OrderService.GetById')!.id;
+    const opened = foldGraph(full, new Set(all.filter((id) => id !== toService)));
+    expect(opened.nodes.map((n) => titleOf(n)).slice(3)).toEqual(['OrderService.GetById']);
+    expect(opened.nodes.at(-1)!.branches).toBe('folded');
+  });
+
+  it('keep their button on a group with hidden content', () => {
+    const full = service();
+    const hidden = (folded: string[]) => hideContent(foldGraph(full, new Set(folded)), new Set([S])).nodes.find((n) => n.id === S)!;
+    expect(hidden([]).branches).toBe('unfolded');
+    expect(hidden(listBranches(full, S)).branches).toBe('folded');
+    expect(hidden(listBranches(full, S)).exits.every((e) => e.folded)).toBe(true);
+  });
+
+  it('leave room for the button next to the name', async () => {
+    const schema = makeSchema({ a: [direct('b')], b: [direct('c')], c: [] });
+    schema.methods.b!.name = schema.methods.c!.name = 'AMethodWithALongName';
+    const { nodes } = await placeGraph(foldGraph(buildGraph(schema, 0), new Set()));
+    expect(nodes[1]!.width - nodes[2]!.width).toBe(20);
+  });
+});
+
+describe('listContents', () => {
+  it('hides everything: only names are left, also inside a group that is opened again', () => {
+    const full = buildGraph(sampleSchema(), GET_ORDER);
+    const all = new Set(listContents(full));
+    const closed = hideContent(foldGraph(full, new Set()), all);
+    expect(closed.groups).toEqual([]);
+    expect(closed.nodes.every((n) => n.isCompact)).toBe(true);
+
+    all.delete(MIDDLEWARES);
+    const opened = hideContent(foldGraph(full, new Set()), all);
+    expect(opened.groups.map((g) => g.title)).toEqual(['Middlewares']);
+    expect(opened.nodes.every((n) => n.isCompact)).toBe(true);
   });
 });
 

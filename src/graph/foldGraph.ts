@@ -23,6 +23,9 @@ export interface Exit {
   folded: Branch | null;
 }
 
+/** Whether all outgoing branches of a node or a group are folded. null if there is nothing to fold. */
+export type Folding = 'folded' | 'unfolded' | null;
+
 /** Where call arrows come in and returns go out. */
 export interface Entry {
   /** The called node of the full graph. */
@@ -36,6 +39,7 @@ export interface VisibleNode extends Omit<GraphNode, 'kind'> {
   kind: NodeKind | 'group';
   entries: Entry[];
   exits: Exit[];
+  branches: Folding;
   /** Only the name is shown. */
   isCompact: boolean;
   /** The nodes of the full graph that it shows. */
@@ -58,9 +62,14 @@ export interface VisibleEdge {
   isDelegate: boolean;
 }
 
+export interface VisibleGroup extends GraphGroup {
+  /** Only counts the arrows that go out of the group. */
+  branches: Folding;
+}
+
 export interface VisibleGraph {
   nodes: VisibleNode[];
-  groups: GraphGroup[];
+  groups: VisibleGroup[];
   edges: VisibleEdge[];
 }
 
@@ -81,19 +90,24 @@ export function foldGraph(full: FullGraph, folded: ReadonlySet<string>): Visible
 
   const nodes = [...visible].map((id): VisibleNode => {
     const node = full.nodes.get(id)!;
+    const exits = exitsOf(id).map(toExit);
     return {
       ...node,
       entries: [{ callee: id, returns: node.kind === 'method' ? node.returns.length : null }],
-      exits: exitsOf(id).map(toExit),
+      exits,
+      branches: foldingOf(exits),
       isCompact: false,
       members: [id],
     };
   });
-  const groupIds = new Set(nodes.map((n) => n.group));
+  const contents = Map.groupBy(nodes, (n) => n.group);
   const calls = full.edges.filter((e) => visible.has(e.source) && isOpen(e));
   return {
     nodes,
-    groups: [...full.groups.values()].filter((g) => groupIds.has(g.id)),
+    groups: [...full.groups.values()].flatMap((group) => {
+      const exits = contents.get(group.id)?.flatMap((n) => n.exits);
+      return exits ? [{ ...group, branches: foldingOf(exits.filter((e) => e.targetGroup !== group.id)) }] : [];
+    }),
     edges: calls.flatMap((e) => [{ ...e, call: e.id, callee: e.target, row: null }, ...createReturns(e)]),
   };
 
@@ -140,6 +154,19 @@ export function foldGraph(full: FullGraph, folded: ReadonlySet<string>): Visible
         return false;
     }
   }
+}
+
+function foldingOf(exits: readonly Exit[]): Folding {
+  const branches = exits.filter((e) => e.canFold);
+  return branches.length === 0 ? null : branches.every((e) => e.folded) ? 'folded' : 'unfolded';
+}
+
+/** The arrows that can be folded: in the whole graph, of one node, or going out of a group. */
+export function listBranches(full: FullGraph, owner?: string): string[] {
+  const groupOf = (id: string) => full.nodes.get(id)!.group;
+  const isOwn = ({ source, target }: GraphEdge) =>
+    owner === undefined || source === owner || (groupOf(source) === owner && groupOf(target) !== owner);
+  return full.edges.filter((e) => !isNext(e) && isOwn(e)).map((e) => e.id);
 }
 
 /** The arrows to unfold to make the nodes visible. */

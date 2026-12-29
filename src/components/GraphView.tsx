@@ -15,7 +15,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { NO_OFFSETS, arrange, moveTo, type Offsets } from '../graph/arrange';
 import { describeReturn, type Throw } from '../graph/buildGraph';
 import type { ExceptionPath } from '../graph/exceptionPath';
-import { titleOf, type VisibleGraph } from '../graph/foldGraph';
+import { titleOf, type Folding, type VisibleGraph } from '../graph/foldGraph';
 import {
   LABEL_HEIGHT,
   THROW_ARROW,
@@ -51,9 +51,14 @@ interface Actions {
   onSelect: (node: PlacedNode | null) => void;
   /** Fold or unfold an arrow that goes out of a node. */
   onFold: (node: string, edge: string) => void;
+  /** Fold or unfold all branches that go out of a node or a group. */
+  onFoldBranches: (id: string, isFolded: boolean) => void;
   /** Hide or show the content of a node or a group. */
   onHide: (id: string) => void;
 }
+
+/** What the buttons above the graph do to all its branches and to all content. */
+export type GraphAction = 'fold' | 'unfold' | 'hide' | 'show';
 
 // Marks go through a context, so that React Flow does not recreate and measure the nodes again.
 const MarksContext = createContext<Marks & Actions>({
@@ -61,6 +66,7 @@ const MarksContext = createContext<Marks & Actions>({
   path: null,
   onSelect: () => {},
   onFold: () => {},
+  onFoldBranches: () => {},
   onHide: () => {},
 });
 
@@ -82,9 +88,13 @@ const NODE_LAYER = 2;
 interface Props extends Marks {
   graph: VisibleGraph;
   offsets: Offsets;
+  /** Which actions would change anything. */
+  available: Record<GraphAction, boolean>;
   onSelect: (methodId: string | null) => void;
   onFold: (edge: string) => void;
+  onFoldBranches: (id: string, isFolded: boolean) => void;
   onHide: (id: string) => void;
+  onChangeAll: (action: GraphAction) => void;
   onMove: (offsets: Offsets) => void;
 }
 
@@ -130,7 +140,9 @@ interface CanvasProps extends Omit<Props, 'graph'> {
   isStale: boolean;
 }
 
-function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, onHide, onMove }: CanvasProps) {
+function Canvas(props: CanvasProps) {
+  const { placed, isStale, offsets, available, selected, path } = props;
+  const { onSelect, onFold, onFoldBranches, onHide, onChangeAll, onMove } = props;
   /** Offsets during a drag. Only the result goes to the parent, so that the whole page does not render on every mouse move. */
   const [dragged, setDragged] = useState<Offsets | null>(null);
   const current = dragged ?? offsets;
@@ -147,6 +159,8 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
   const latestOffsets = useRef(current);
   /** The node or group whose button was just pressed. */
   const toggled = useRef<string | null>(null);
+  /** A button above the graph was just pressed. Everything changes places, so the graph is shown from the start. */
+  const isRestarting = useRef(false);
   /** The node selected on the graph itself, not in the panel. */
   const clicked = useRef<string | null>(null);
 
@@ -160,12 +174,16 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
         toggled.current = node;
         onFold(edge);
       },
+      onFoldBranches: (id, isFolded) => {
+        toggled.current = id;
+        onFoldBranches(id, isFolded);
+      },
       onHide: (id) => {
         toggled.current = id;
         onHide(id);
       },
     }),
-    [onSelect, onFold, onHide],
+    [onSelect, onFold, onFoldBranches, onHide],
   );
   const context = useMemo(() => ({ selected, path, ...actions }), [selected, path, actions]);
 
@@ -191,7 +209,9 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
     const before = seen.current;
     const anchor = toggled.current;
     const viewport = flow.current.getViewport();
-    if (anchor !== null && before.placed !== placed) {
+    if (isRestarting.current && before.placed !== placed) {
+      void flow.current.setViewport(getStartViewport(graph, container.current!.getBoundingClientRect()));
+    } else if (anchor !== null && before.placed !== placed) {
       void flow.current.setViewport(keepInPlace(shown.current, graph, anchor, viewport));
     } else {
       const target = findTarget(viewport, before);
@@ -201,6 +221,7 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
     }
     seen.current = { placed, path, selected };
     toggled.current = null;
+    isRestarting.current = false;
     clicked.current = null;
   }, [placed, isStale, path, selected]);
 
@@ -227,6 +248,11 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
     setDragged(null);
   }
 
+  function changeAll(action: GraphAction) {
+    isRestarting.current = true;
+    onChangeAll(action);
+  }
+
   function resetPositions() {
     onMove(NO_OFFSETS);
     const start = getStartViewport(placed, container.current!.getBoundingClientRect());
@@ -235,6 +261,25 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
 
   return (
     <MarksContext value={context}>
+      <div className="toolbar" role="group" aria-label="Whole graph">
+        <button type="button" disabled={!available.fold} title="Fold all branches" onClick={() => changeAll('fold')}>
+          <FoldIcon /> Fold all
+        </button>
+        <button type="button" disabled={!available.unfold} title="Unfold all branches" onClick={() => changeAll('unfold')}>
+          <UnfoldIcon /> Unfold all
+        </button>
+        <button type="button" disabled={!available.hide} title="Hide the content of all blocks" onClick={() => changeAll('hide')}>
+          <EyeIcon isCrossed /> Hide all
+        </button>
+        <button type="button" disabled={!available.show} title="Show the content of all blocks" onClick={() => changeAll('show')}>
+          <EyeIcon /> Show all
+        </button>
+        {current.size > 0 && (
+          <button type="button" className="toolbar-end" onClick={resetPositions}>
+            Reset layout
+          </button>
+        )}
+      </div>
       <div className="canvas" ref={container}>
         <ReactFlow<AnyNode, ArrowEdge>
           nodes={nodes}
@@ -258,13 +303,6 @@ function Canvas({ placed, isStale, offsets, selected, path, onSelect, onFold, on
         >
           <Background gap={22} size={1} />
           <Controls showInteractive={false} />
-          {current.size > 0 && (
-            <Panel position="top-left">
-              <button type="button" onClick={resetPositions}>
-                Reset layout
-              </button>
-            </Panel>
-          )}
           <Panel position="top-right" className="legend">
             <LegendItem kind="call">call</LegendItem>
             <LegendItem kind="return">return</LegendItem>
@@ -369,6 +407,7 @@ function Leaf({ data: { node } }: NodeProps<LeafNode>) {
         {type && <span className="small node-type">{type}</span>}
         <div className="node-title">
           <Eye id={node.id} title={titleOf(node)} isHidden={node.isCompact} />
+          <FoldBranches id={node.id} title={titleOf(node)} branches={node.branches} />
           {node.methodId ? (
             <button type="button" className="node-name" aria-pressed={selected === node.methodId}>
               {title}
@@ -423,7 +462,7 @@ function Eye({ id, title, isHidden }: { id: string; title: string; isHidden: boo
   return (
     <button
       type="button"
-      className="eye nodrag"
+      className="icon-button nodrag"
       aria-pressed={isHidden}
       aria-label={`Hide content of ${title}`}
       title={isHidden ? 'Show content' : 'Hide content'}
@@ -432,14 +471,62 @@ function Eye({ id, title, isHidden }: { id: string; title: string; isHidden: boo
         onHide(id);
       }}
     >
-      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <path d="M1.5 8 C3.5 4.6 5.6 3.5 8 3.5 S12.5 4.6 14.5 8 C12.5 11.4 10.4 12.5 8 12.5 S3.5 11.4 1.5 8 Z" />
-        <circle cx="8" cy="8" r="2" />
-        {isHidden && <path d="M3 13.5 L13 2.5" />}
-      </svg>
+      <EyeIcon isCrossed={isHidden} />
     </button>
   );
 }
+
+/** Folds all branches that go out of a node or a group at once, and unfolds them when all are folded. */
+function FoldBranches({ id, title, branches }: { id: string; title: string; branches: Folding }) {
+  const { onFoldBranches } = useContext(MarksContext);
+  if (branches === null) {
+    return null;
+  }
+  const isFolded = branches === 'folded';
+  return (
+    <button
+      type="button"
+      className="icon-button nodrag"
+      aria-pressed={isFolded}
+      aria-label={`Fold all branches of ${title}`}
+      title={isFolded ? 'Unfold all branches' : 'Fold all branches'}
+      onClick={(e) => {
+        e.stopPropagation();
+        onFoldBranches(id, !isFolded);
+      }}
+    >
+      {isFolded ? <UnfoldIcon /> : <FoldIcon />}
+    </button>
+  );
+}
+
+function Icon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+const EyeIcon = ({ isCrossed = false }: { isCrossed?: boolean }) => (
+  <Icon>
+    <path d="M1.5 8 C3.5 4.6 5.6 3.5 8 3.5 S12.5 4.6 14.5 8 C12.5 11.4 10.4 12.5 8 12.5 S3.5 11.4 1.5 8 Z" />
+    <circle cx="8" cy="8" r="2" />
+    {isCrossed && <path d="M3 13.5 L13 2.5" />}
+  </Icon>
+);
+
+const FoldIcon = () => (
+  <Icon>
+    <path d="M8 4 L4 8 L8 12 M13 4 L9 8 L13 12" />
+  </Icon>
+);
+
+const UnfoldIcon = () => (
+  <Icon>
+    <path d="M3 4 L7 8 L3 12 M8 4 L12 8 L8 12" />
+  </Icon>
+);
 
 /** The button at the start of an arrow: folds the whole branch. A folded one says what is behind it. */
 function Toggle({ node, exit }: { node: PlacedNode; exit: PlacedExit }) {
@@ -468,6 +555,7 @@ function Frame({ data: { group } }: NodeProps<FrameNode>) {
   return (
     <div className="group" onClick={() => onSelect(null)}>
       <Eye id={group.id} title={group.title} isHidden={false} />
+      <FoldBranches id={group.id} title={group.title} branches={group.branches} />
       {group.caption && <span className="small">{group.caption}</span>}
       <span className="node-name">{group.title}</span>
     </div>

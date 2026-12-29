@@ -331,6 +331,32 @@ pre {
   background: var(--canvas);
 }
 
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.toolbar button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.toolbar-end {
+  margin-left: auto;
+}
+
 .canvas {
   flex: 1;
   min-height: 0;
@@ -412,7 +438,7 @@ pre {
   white-space: nowrap;
 }
 
-.eye {
+.icon-button {
   display: grid;
   flex: none;
   place-items: center;
@@ -424,12 +450,13 @@ pre {
   color: var(--muted);
 }
 
-.eye:hover,
-.eye[aria-pressed='true'] {
+.icon-button:hover,
+.icon-button[aria-pressed='true'] {
   color: var(--accent);
 }
 
-.eye svg {
+.icon {
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.4;
@@ -491,7 +518,7 @@ pre {
 }
 
 .group .small,
-.group .eye {
+.group .icon-button {
   margin-top: 2px;
 }
 

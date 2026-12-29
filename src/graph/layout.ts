@@ -1,7 +1,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import type { ElkExtendedEdge, ElkNode, ElkPort, LayoutOptions } from 'elkjs/lib/elk-api';
-import { FILTERS, MIDDLEWARES, describeReturn, type GraphGroup } from './buildGraph';
-import type { Branch, Entry, Exit, VisibleEdge, VisibleGraph, VisibleNode } from './foldGraph';
+import { FILTERS, MIDDLEWARES, describeReturn } from './buildGraph';
+import type { Branch, Entry, Exit, Folding, VisibleEdge, VisibleGraph, VisibleGroup, VisibleNode } from './foldGraph';
 
 export interface Point {
   x: number;
@@ -39,7 +39,7 @@ interface Size {
 }
 
 export type PlacedNode = Omit<VisibleNode, keyof Size> & Point & Size;
-export type PlacedGroup = GraphGroup & Box & { nameY: number };
+export type PlacedGroup = VisibleGroup & Box & { nameY: number };
 export type PlacedEdge = VisibleEdge & { points: Point[]; label?: Point };
 
 export interface PlacedGraph {
@@ -74,8 +74,8 @@ const EXIT_ROW = 28;
 /** Distances on the left edge when the lists are hidden: between arrows of one method and between methods. */
 const COMPACT_ROW = 12;
 const COMPACT_GAP = 18;
-/** The eye button to the left of the name. */
-const EYE = 20;
+/** A button to the left of the name. */
+const ICON = 20;
 const STUB_MAX_WIDTH = 300;
 /** An exception arrow ends right after it leaves the node. */
 export const THROW_ARROW = 26;
@@ -184,10 +184,13 @@ export async function placeGraph(graph: VisibleGraph): Promise<PlacedGraph> {
 }
 
 /** The width that fits the title of a frame. */
-export const headerWidth = (group: GraphGroup) =>
-  Math.ceil(EYE + group.caption.length * SMALL_CHAR + group.title.length * NAME_CHAR + PADDING_X + 8);
+export const headerWidth = (group: VisibleGroup) =>
+  Math.ceil(iconsWidth(group.branches) + group.caption.length * SMALL_CHAR + group.title.length * NAME_CHAR + PADDING_X + 8);
 
-function toElkGroup(group: GraphGroup): ElkNode {
+/** Every node and group has an eye, and those with branches also have a button to fold them. */
+const iconsWidth = (branches: Folding) => (branches === null ? ICON : 2 * ICON);
+
+function toElkGroup(group: VisibleGroup): ElkNode {
   return {
     id: group.id,
     children: [],
@@ -314,7 +317,7 @@ function measure(node: VisibleNode): Size {
     width: textWidth([
       [caption, SMALL_CHAR],
       [type, SMALL_CHAR],
-      [name + (node.callsItself ? ' ↻' : ''), NAME_CHAR, EYE],
+      [name + (node.callsItself ? ' ↻' : ''), NAME_CHAR, iconsWidth(node.branches)],
       ...throws.map((item) => [`⚠ ${item.exception}`, SMALL_CHAR] as const),
       ...returns.map((item) => [`↩ ${describeReturn(item)}`, SMALL_CHAR] as const),
     ]),

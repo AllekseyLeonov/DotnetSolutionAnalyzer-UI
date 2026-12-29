@@ -2,13 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { MIDDLEWARES, buildGraph, nodeId, type FullGraph } from '../graph/buildGraph';
 import { findExceptionPath, listExceptions } from '../graph/exceptionPath';
 import { NO_OFFSETS, type Offsets } from '../graph/arrange';
-import { edgesToOpen, foldGraph } from '../graph/foldGraph';
-import { hideContent } from '../graph/hideContent';
+import { edgesToOpen, foldGraph, listBranches } from '../graph/foldGraph';
+import { hideContent, listContents } from '../graph/hideContent';
 import { findUsages } from '../graph/reach';
 import type { ApiSchema } from '../schema/types';
 import { DetailsPanel } from './DetailsPanel';
 import { EndpointList } from './EndpointList';
-import { GraphView } from './GraphView';
+import { GraphView, type GraphAction } from './GraphView';
 import { OpenFileButton } from './OpenFileButton';
 
 interface Props {
@@ -78,6 +78,15 @@ function Explorer({ schema }: { schema: ApiSchema }) {
     return found ? findExceptionPath(full, found) : null;
   }, [exceptions, exceptionKey, full]);
 
+  const branches = useMemo(() => listBranches(full), [full]);
+  const contents = useMemo(() => listContents(full), [full]);
+  const available: Record<GraphAction, boolean> = {
+    fold: branches.some((id) => !folded.has(id)),
+    unfold: branches.some((id) => folded.has(id)),
+    hide: contents.some((id) => !hidden.has(id)),
+    show: contents.some((id) => hidden.has(id)),
+  };
+
   const updateView = useCallback((index: number, change: (view: View) => Partial<View>) => {
     setViews((current) => {
       const view = current.get(index) ?? UNTOUCHED;
@@ -91,6 +100,25 @@ function Explorer({ schema }: { schema: ApiSchema }) {
   const toggleHidden = useCallback(
     (id: string) => updateView(endpointIndex, (v) => ({ hidden: toggle(v.hidden, id) })),
     [updateView, endpointIndex],
+  );
+  const foldBranches = useCallback(
+    (id: string, isFolded: boolean) => {
+      const own = listBranches(full, id);
+      updateView(endpointIndex, (v) => ({ folded: isFolded ? new Set([...v.folded, ...own]) : without(v.folded, own) }));
+    },
+    [updateView, endpointIndex, full],
+  );
+  const changeAll = useCallback(
+    (action: GraphAction) => {
+      const changes: Record<GraphAction, Partial<View>> = {
+        fold: { folded: new Set(branches) },
+        unfold: { folded: NOTHING },
+        hide: { hidden: new Set(contents) },
+        show: { hidden: NOTHING },
+      };
+      updateView(endpointIndex, () => changes[action]);
+    },
+    [updateView, endpointIndex, branches, contents],
   );
   const move = useCallback(
     (next: Offsets) => updateView(endpointIndex, () => ({ offsets: next })),
@@ -161,8 +189,11 @@ function Explorer({ schema }: { schema: ApiSchema }) {
           selected={method}
           path={path}
           onSelect={selectOnGraph}
+          available={available}
           onFold={toggleFolded}
+          onFoldBranches={foldBranches}
           onHide={toggleHidden}
+          onChangeAll={changeAll}
           onMove={move}
         />
       </main>

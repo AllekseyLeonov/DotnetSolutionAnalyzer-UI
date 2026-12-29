@@ -35,6 +35,7 @@ The last opened schema is kept in the `localStorage` of the browser. "Close sche
 
 - A solid arrow is a call, a dotted one means that the method is passed as a delegate and may be called.
 - "−" at the start of an arrow folds the whole branch: the called method and everything reachable only through it. What other visible places also call stays. The arrow is replaced by "+" with the name of the method and the number of methods behind it. ⚠ there means that an exception is thrown inside.
+- "«" next to the name of a method or a group folds all branches that go out of it at once, and "»" unfolds them. For a group these are only the arrows that leave it: calls between its own methods stay.
 - A blue dashed arrow is a return. A method lists all its `return` statements, and each has its own arrow back to the caller. "end of method" means that it ran to the end without a `return`. If there are no returns, the method always throws or does not finish.
 - A short red arrow is an exception. Every `throw` has its own arrow, which ends right outside the block. To see where the exception is caught, click it in the panel on the right.
 
@@ -46,6 +47,12 @@ The last opened schema is kept in the `localStorage` of the browser. "Close sche
 - Methods and groups can be dragged. A group moves as a whole, and its frame adjusts to a method dragged past its edge. Arrows follow, but do not go around other blocks and may pass under them.
 - The line before the endpoint moves when a block is pushed against it.
 - Everything folded, hidden and moved is remembered for each endpoint until the page is reloaded. "Reset layout" undoes the moves.
+
+**Buttons above the graph**
+
+- "Fold all" leaves only the pipeline, the filters and the action, then branches unfold one level at a time. "Unfold all" opens every branch.
+- "Hide all" presses the eye on every group and every method: a group opened after that shows only the names of its methods. "Show all" opens everything, including Middlewares.
+- These buttons show the graph from the start, because everything in it changes places.
 
 **Panel on the right**
 
