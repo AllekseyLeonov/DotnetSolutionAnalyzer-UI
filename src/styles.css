@@ -1,0 +1,775 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e9edf0, #0f1418);
+  --panel: light-dark(#ffffff, #171e24);
+  --canvas: light-dark(#f6f8f9, #12181d);
+  --ink: light-dark(#17212b, #e4eaef);
+  --muted: light-dark(#56636f, #9aa8b4);
+  --line: light-dark(#d2d9df, #2d3841);
+  --accent: light-dark(#0b6e61, #55c4b2);
+  --accent-soft: light-dark(#dff1ee, #17322e);
+  --danger: light-dark(#ad2a1c, #ff9d8f);
+  --danger-soft: light-dark(#fbe7e4, #3b201d);
+  --edge: light-dark(#6f7e8b, #7c8b98);
+  --return: light-dark(#3f6fb5, #7fb0f0);
+  --code: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, Menlo, monospace;
+  font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--panel);
+}
+
+.link {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.code,
+pre {
+  font-family: var(--code);
+  font-size: 12px;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.hint,
+.empty {
+  color: var(--muted);
+}
+
+.empty {
+  padding: 16px;
+}
+
+/* Page frame */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.drop-hint {
+  position: fixed;
+  inset: 12px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 90%, transparent);
+  font-size: 20px;
+  pointer-events: none;
+}
+
+.start {
+  display: grid;
+  gap: 16px;
+  width: min(620px, 100% - 48px);
+  margin: 16vh auto 0;
+}
+
+.start h1 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.start-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.start-hint {
+  margin-top: 24px;
+  color: var(--muted);
+}
+
+.start pre {
+  margin: -8px 0 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--panel);
+  white-space: pre-wrap;
+}
+
+.schema {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.header h1 {
+  font-size: 16px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.diagnostics {
+  position: relative;
+  color: var(--danger);
+}
+
+.diagnostics summary {
+  cursor: pointer;
+}
+
+.diagnostics ul {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  width: 460px;
+  max-height: 60vh;
+  margin-top: 8px;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.explorer {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(250px, 340px);
+  min-height: 0;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.notice {
+  padding: 6px 16px;
+  color: var(--muted);
+}
+
+/* Endpoint list */
+
+.endpoints {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.endpoints input {
+  margin: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--canvas);
+}
+
+.endpoints input::placeholder {
+  color: var(--muted);
+}
+
+.endpoints-scroll {
+  flex: 1;
+  padding: 0 8px 12px;
+  overflow: auto;
+}
+
+.endpoints h2 {
+  padding: 10px 8px 4px;
+  font-size: 13px;
+}
+
+.endpoint {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.endpoint:hover,
+.endpoint[aria-current] {
+  background: var(--accent-soft);
+}
+
+.verb {
+  flex: none;
+  min-width: 46px;
+  color: var(--accent);
+  font: 600 11px/1.6 var(--code);
+}
+
+.verb-post {
+  color: light-dark(#1d5fb0, #84b8f5);
+}
+
+.verb-put,
+.verb-patch {
+  color: light-dark(#8a5300, #e5b260);
+}
+
+.verb-delete {
+  color: var(--danger);
+}
+
+.route {
+  font: 12px/1.6 var(--code);
+  overflow-wrap: anywhere;
+}
+
+.risk {
+  flex: none;
+  width: 17px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font: 700 11px/17px var(--code);
+  text-align: center;
+}
+
+/* Graph. Text sizes and paddings of .node, .group and .toggle match graph/layout.ts */
+
+.graph {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.canvas {
+  flex: 1;
+  min-height: 0;
+}
+
+.react-flow {
+  --xy-background-color: var(--canvas);
+  --xy-background-pattern-color: var(--line);
+  --xy-attribution-background-color: transparent;
+}
+
+.react-flow__controls {
+  gap: 4px;
+}
+
+.react-flow__controls-button {
+  padding: 4px;
+}
+
+.react-flow__attribution a {
+  color: var(--muted);
+}
+
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.react-flow__edge {
+  pointer-events: none;
+}
+
+.node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-align: left;
+}
+
+.node > span:not(.badge) {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.node-type {
+  font-family: var(--code);
+}
+
+.node-title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.node-name {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  font: 600 13px/20px var(--code);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eye {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.eye:hover,
+.eye[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.eye svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.node-throw,
+.node-return {
+  color: var(--danger);
+  font: 11px/19px var(--code);
+}
+
+.node-return {
+  color: var(--return);
+}
+
+.node-throw + .node-return,
+.node-title + .node-return {
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.node-action {
+  border-color: var(--ink);
+  border-width: 2px;
+  padding: 6px 11px;
+}
+
+.node-choice {
+  border-color: var(--accent);
+  border-radius: 20px;
+}
+
+.node-missing {
+  border-color: var(--danger);
+}
+
+.node-missing .small:first-child {
+  color: var(--danger);
+}
+
+/* A group with hidden content: the same frame, but arrows do not show through it. */
+.node-group {
+  border: 1px dashed var(--muted);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+
+.group {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 7px 15px;
+  border: 1px dashed var(--muted);
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.group .small,
+.group .eye {
+  margin-top: 2px;
+}
+
+.group .small {
+  margin-right: 4px;
+}
+
+.divider {
+  position: relative;
+  display: flex;
+  height: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.divider::before {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 2px dashed var(--muted);
+  content: '';
+}
+
+.divider span {
+  flex: 1;
+  padding: 0 12px;
+}
+
+.divider span:first-child {
+  text-align: right;
+}
+
+/* The sign is centered on the right edge of the node, where the arrow starts. */
+.toggle {
+  position: absolute;
+  left: calc(100% - 9px);
+  display: flex;
+  align-items: center;
+  height: 18px;
+  padding: 0;
+  border-color: var(--edge);
+  border-radius: 9px;
+  overflow: hidden;
+  transform: translateY(-50%);
+}
+
+.toggle[aria-expanded='false'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toggle.on-path {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.toggle-sign {
+  flex: none;
+  width: 16px;
+  font: 600 13px/16px var(--code);
+  text-align: center;
+}
+
+.toggle-text {
+  padding-right: 8px;
+  overflow: hidden;
+  font: 11px/16px var(--code);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.throws {
+  box-shadow: 0 0 0 3px var(--danger);
+}
+
+.catches {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.badge {
+  position: absolute;
+  top: -11px;
+  right: 8px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--panel);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.throws .badge {
+  background: var(--danger);
+}
+
+.dimmed {
+  opacity: 0.3;
+}
+
+.edge-line {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.edge-arrow {
+  fill: var(--edge);
+}
+
+.edge-delegate .edge-line {
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.edge-return .edge-line {
+  stroke: var(--return);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+
+.edge-return .edge-arrow {
+  fill: none;
+  stroke: var(--return);
+  stroke-width: 1.5;
+}
+
+.edge-throw .edge-line,
+.edge-throw .edge-arrow {
+  stroke: var(--danger);
+}
+
+.edge-throw .edge-arrow {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.throw-arrow {
+  position: absolute;
+  right: 100%;
+  transform: translateY(-50%);
+}
+
+.on-path .edge-line {
+  stroke: var(--danger);
+  stroke-width: 2.5;
+}
+
+.on-path .edge-arrow {
+  fill: var(--danger);
+}
+
+.edge-label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.edge-label-back {
+  fill: var(--canvas);
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Details */
+
+.details {
+  padding: 14px 16px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.details-title {
+  margin-top: 4px;
+  font: 600 14px/1.5 var(--code);
+  overflow-wrap: anywhere;
+}
+
+.details-type {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.details h3 {
+  margin: 20px 0 6px;
+  font-size: 13px;
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.location .code {
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.location button {
+  flex: none;
+  font-size: 12px;
+}
+
+.returns li {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.returns-line {
+  flex: none;
+  min-width: 26px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.details .endpoint {
+  padding-inline: 0;
+}
+
+.exceptions {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.exception {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.exception[aria-pressed='true'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.exception-type {
+  color: var(--danger);
+  font: 600 12px/1.5 var(--code);
+}
+
+.exception-place {
+  color: var(--muted);
+  font: 11px/1.5 var(--code);
+}
+
+.exception-catchers {
+  display: grid;
+  font-size: 12px;
+}

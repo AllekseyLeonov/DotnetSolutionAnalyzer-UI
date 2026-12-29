@@ -1,0 +1,719 @@
+{
+  "schemaVersion": 2,
+  "project": "DotnetApi",
+  "pipeline": [
+    {
+      "kind": "middleware",
+      "type": "RequestLoggingMiddleware",
+      "methods": [
+        "m1"
+      ],
+      "conditional": false,
+      "exceptions": []
+    },
+    {
+      "kind": "exceptionHandler",
+      "type": "UseExceptionHandler",
+      "methods": [
+        "m2"
+      ],
+      "conditional": false,
+      "exceptions": []
+    }
+  ],
+  "endpoints": [
+    {
+      "httpMethod": "GET",
+      "route": "api/orders",
+      "routing": "attribute",
+      "action": "m3",
+      "filters": [],
+      "exceptions": [
+        {
+          "type": "StockUnavailableException",
+          "thrownIn": "m20",
+          "line": 11,
+          "escapes": false,
+          "unhandled": false,
+          "handledBy": [
+            {
+              "kind": "catch",
+              "method": "m16",
+              "line": 31,
+              "certain": true,
+              "rethrows": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "httpMethod": "GET",
+      "route": "api/orders/{id:int}",
+      "routing": "attribute",
+      "action": "m4",
+      "filters": [],
+      "exceptions": [
+        {
+          "type": "StockUnavailableException",
+          "thrownIn": "m20",
+          "line": 11,
+          "escapes": false,
+          "unhandled": false,
+          "handledBy": [
+            {
+              "kind": "catch",
+              "method": "m16",
+              "line": 31,
+              "certain": true,
+              "rethrows": false
+            }
+          ]
+        },
+        {
+          "type": "InvalidIdException",
+          "thrownIn": "m10",
+          "line": 29,
+          "escapes": true,
+          "unhandled": false,
+          "handledBy": [
+            {
+              "kind": "exceptionHandler",
+              "method": "m2",
+              "certain": false,
+              "rethrows": false
+            },
+            {
+              "kind": "useExceptionHandler",
+              "certain": true,
+              "rethrows": false
+            }
+          ]
+        },
+        {
+          "type": "NotFoundException",
+          "thrownIn": "m11",
+          "line": 19,
+          "escapes": true,
+          "unhandled": false,
+          "handledBy": [
+            {
+              "kind": "exceptionHandler",
+              "method": "m2",
+              "certain": false,
+              "rethrows": false
+            },
+            {
+              "kind": "useExceptionHandler",
+              "certain": true,
+              "rethrows": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "httpMethod": "GET",
+      "route": "api/products",
+      "routing": "attribute",
+      "action": "m5",
+      "filters": [],
+      "exceptions": []
+    },
+    {
+      "httpMethod": "GET",
+      "route": "api/products/{id:int}",
+      "routing": "attribute",
+      "action": "m6",
+      "filters": [],
+      "exceptions": [
+        {
+          "type": "NotFoundException",
+          "thrownIn": "m13",
+          "line": 19,
+          "escapes": true,
+          "unhandled": false,
+          "handledBy": [
+            {
+              "kind": "exceptionHandler",
+              "method": "m2",
+              "certain": false,
+              "rethrows": false
+            },
+            {
+              "kind": "useExceptionHandler",
+              "certain": true,
+              "rethrows": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "methods": {
+    "m1": {
+      "namespace": "DotnetApi.Middleware",
+      "type": "RequestLoggingMiddleware",
+      "name": "InvokeAsync",
+      "signature": "InvokeAsync(HttpContext context)",
+      "file": "src/DotnetApi/Middleware/RequestLoggingMiddleware.cs",
+      "line": 7,
+      "calls": [
+        {
+          "line": 11,
+          "kind": "direct",
+          "declared": "RequestLoggingMiddleware.LogRequest",
+          "targets": [
+            {
+              "method": "m7",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "end",
+          "line": 12
+        }
+      ]
+    },
+    "m2": {
+      "namespace": "DotnetApi.Exceptions",
+      "type": "GlobalExceptionHandler",
+      "name": "TryHandleAsync",
+      "signature": "TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)",
+      "file": "src/DotnetApi/Exceptions/GlobalExceptionHandler.cs",
+      "line": 7,
+      "calls": [
+        {
+          "line": 10,
+          "kind": "direct",
+          "declared": "GlobalExceptionHandler.GetStatusCode",
+          "targets": [
+            {
+              "method": "m8",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 12,
+          "expression": "false"
+        },
+        {
+          "kind": "return",
+          "line": 16,
+          "expression": "await problemDetailsService.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = { Sta…"
+        }
+      ]
+    },
+    "m3": {
+      "namespace": "DotnetApi.Controllers",
+      "type": "OrdersController",
+      "name": "GetAll",
+      "signature": "GetAll(IOrderService orderService)",
+      "file": "src/DotnetApi/Controllers/OrdersController.cs",
+      "line": 13,
+      "calls": [
+        {
+          "line": 15,
+          "kind": "di",
+          "declared": "IOrderService.GetAll",
+          "targets": [
+            {
+              "method": "m9",
+              "implementation": "OrderService",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": true
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 15,
+          "expression": "Ok(orderService.GetAll())"
+        }
+      ]
+    },
+    "m4": {
+      "namespace": "DotnetApi.Controllers",
+      "type": "OrdersController",
+      "name": "GetById",
+      "signature": "GetById(int id, IOrderService orderService)",
+      "file": "src/DotnetApi/Controllers/OrdersController.cs",
+      "line": 19,
+      "calls": [
+        {
+          "line": 21,
+          "kind": "direct",
+          "declared": "OrdersController.EnsureValidId",
+          "targets": [
+            {
+              "method": "m10",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        },
+        {
+          "line": 22,
+          "kind": "di",
+          "declared": "IOrderService.GetById",
+          "targets": [
+            {
+              "method": "m11",
+              "implementation": "OrderService",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": true
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 22,
+          "expression": "orderService.GetById(id)"
+        }
+      ]
+    },
+    "m5": {
+      "namespace": "DotnetApi.Controllers",
+      "type": "ProductsController",
+      "name": "GetAll",
+      "signature": "GetAll(IProductService productService)",
+      "file": "src/DotnetApi/Controllers/ProductsController.cs",
+      "line": 12,
+      "calls": [
+        {
+          "line": 14,
+          "kind": "di",
+          "declared": "IProductService.GetAll",
+          "targets": [
+            {
+              "method": "m12",
+              "implementation": "ProductService",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": true
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 14,
+          "expression": "Ok(productService.GetAll())"
+        }
+      ]
+    },
+    "m6": {
+      "namespace": "DotnetApi.Controllers",
+      "type": "ProductsController",
+      "name": "GetById",
+      "signature": "GetById(int id, IProductService productService)",
+      "file": "src/DotnetApi/Controllers/ProductsController.cs",
+      "line": 18,
+      "calls": [
+        {
+          "line": 20,
+          "kind": "di",
+          "declared": "IProductService.GetById",
+          "targets": [
+            {
+              "method": "m13",
+              "implementation": "ProductService",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": true
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 20,
+          "expression": "productService.GetById(id)"
+        }
+      ]
+    },
+    "m7": {
+      "namespace": "DotnetApi.Middleware",
+      "type": "RequestLoggingMiddleware",
+      "name": "LogRequest",
+      "signature": "LogRequest(HttpContext context, TimeSpan elapsed)",
+      "file": "src/DotnetApi/Middleware/RequestLoggingMiddleware.cs",
+      "line": 14,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "end",
+          "line": 19
+        }
+      ]
+    },
+    "m8": {
+      "namespace": "DotnetApi.Exceptions",
+      "type": "GlobalExceptionHandler",
+      "name": "GetStatusCode",
+      "signature": "GetStatusCode(Exception exception)",
+      "file": "src/DotnetApi/Exceptions/GlobalExceptionHandler.cs",
+      "line": 23,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 23,
+          "expression": "exception switch { NotFoundException => StatusCodes.Status404NotFound, InvalidIdException => StatusCodes.Status400BadRe…"
+        }
+      ]
+    },
+    "m9": {
+      "namespace": "DotnetApi.Services",
+      "type": "OrderService",
+      "name": "GetAll",
+      "signature": "GetAll()",
+      "file": "src/DotnetApi/Services/OrderService.cs",
+      "line": 15,
+      "calls": [
+        {
+          "line": 15,
+          "kind": "reference",
+          "declared": "OrderService.WithStock",
+          "targets": [
+            {
+              "method": "m14",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 15,
+          "expression": "Orders.Select(WithStock).ToArray()"
+        }
+      ]
+    },
+    "m10": {
+      "namespace": "DotnetApi.Controllers",
+      "type": "OrdersController",
+      "name": "EnsureValidId",
+      "signature": "EnsureValidId(int id)",
+      "file": "src/DotnetApi/Controllers/OrdersController.cs",
+      "line": 25,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "end",
+          "line": 31
+        }
+      ]
+    },
+    "m11": {
+      "namespace": "DotnetApi.Services",
+      "type": "OrderService",
+      "name": "GetById",
+      "signature": "GetById(int id)",
+      "file": "src/DotnetApi/Services/OrderService.cs",
+      "line": 17,
+      "calls": [
+        {
+          "line": 20,
+          "kind": "direct",
+          "declared": "OrderService.WithStock",
+          "targets": [
+            {
+              "method": "m14",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 20,
+          "expression": "WithStock(order)"
+        }
+      ]
+    },
+    "m12": {
+      "namespace": "DotnetApi.Services",
+      "type": "ProductService",
+      "name": "GetAll",
+      "signature": "GetAll()",
+      "file": "src/DotnetApi/Services/ProductService.cs",
+      "line": 15,
+      "calls": [
+        {
+          "line": 15,
+          "kind": "reference",
+          "declared": "ProductService.ApplyDiscounts",
+          "targets": [
+            {
+              "method": "m15",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 15,
+          "expression": "Products.Select(ApplyDiscounts).ToArray()"
+        }
+      ]
+    },
+    "m13": {
+      "namespace": "DotnetApi.Services",
+      "type": "ProductService",
+      "name": "GetById",
+      "signature": "GetById(int id)",
+      "file": "src/DotnetApi/Services/ProductService.cs",
+      "line": 17,
+      "calls": [
+        {
+          "line": 20,
+          "kind": "direct",
+          "declared": "ProductService.ApplyDiscounts",
+          "targets": [
+            {
+              "method": "m15",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 20,
+          "expression": "ApplyDiscounts(product)"
+        }
+      ]
+    },
+    "m14": {
+      "namespace": "DotnetApi.Services",
+      "type": "OrderService",
+      "name": "WithStock",
+      "signature": "WithStock(Order order)",
+      "file": "src/DotnetApi/Services/OrderService.cs",
+      "line": 23,
+      "calls": [
+        {
+          "line": 23,
+          "kind": "direct",
+          "declared": "OrderService.IsInStock",
+          "targets": [
+            {
+              "method": "m16",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 23,
+          "expression": "order with { InStock = IsInStock(order) }"
+        }
+      ]
+    },
+    "m15": {
+      "namespace": "DotnetApi.Services",
+      "type": "ProductService",
+      "name": "ApplyDiscounts",
+      "signature": "ApplyDiscounts(Product product)",
+      "file": "src/DotnetApi/Services/ProductService.cs",
+      "line": 23,
+      "calls": [
+        {
+          "line": 28,
+          "kind": "di",
+          "declared": "IDiscountPolicy.Apply",
+          "targets": [
+            {
+              "method": "m17",
+              "implementation": "SeasonalDiscountPolicy",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": false
+            },
+            {
+              "method": "m18",
+              "implementation": "PremiumDiscountPolicy",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 31,
+          "expression": "product with { Price = decimal.Round(price, 2) }"
+        }
+      ]
+    },
+    "m16": {
+      "namespace": "DotnetApi.Services",
+      "type": "OrderService",
+      "name": "IsInStock",
+      "signature": "IsInStock(Order order)",
+      "file": "src/DotnetApi/Services/OrderService.cs",
+      "line": 25,
+      "calls": [
+        {
+          "line": 29,
+          "kind": "di",
+          "declared": "IStockProvider.GetAvailable",
+          "targets": [
+            {
+              "method": "m19",
+              "implementation": "StubStockProvider",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": false
+            },
+            {
+              "method": "m20",
+              "implementation": "WarehouseStockProvider",
+              "lifetime": "Scoped",
+              "resolvedBy": "registration",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 29,
+          "expression": "stockProvider.GetAvailable(order.ProductId) >= order.Quantity"
+        },
+        {
+          "kind": "return",
+          "line": 33,
+          "expression": "false"
+        }
+      ]
+    },
+    "m17": {
+      "namespace": "DotnetApi.Services",
+      "type": "SeasonalDiscountPolicy",
+      "name": "Apply",
+      "signature": "Apply(Product product, decimal price)",
+      "file": "src/DotnetApi/Services/SeasonalDiscountPolicy.cs",
+      "line": 7,
+      "calls": [
+        {
+          "line": 7,
+          "kind": "direct",
+          "declared": "SeasonalDiscountPolicy.IsWinter",
+          "targets": [
+            {
+              "method": "m21",
+              "resolvedBy": "code",
+              "isDefault": false
+            }
+          ]
+        }
+      ],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 7,
+          "expression": "IsWinter() ? price * 0.9m : price"
+        }
+      ]
+    },
+    "m18": {
+      "namespace": "DotnetApi.Services",
+      "type": "PremiumDiscountPolicy",
+      "name": "Apply",
+      "signature": "Apply(Product product, decimal price)",
+      "file": "src/DotnetApi/Services/PremiumDiscountPolicy.cs",
+      "line": 7,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 7,
+          "expression": "product.Price >= 40m ? price - 5m : price"
+        }
+      ]
+    },
+    "m19": {
+      "namespace": "DotnetApi.Services",
+      "type": "StubStockProvider",
+      "name": "GetAvailable",
+      "signature": "GetAvailable(int productId)",
+      "file": "src/DotnetApi/Services/StubStockProvider.cs",
+      "line": 5,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 5,
+          "expression": "100"
+        }
+      ]
+    },
+    "m20": {
+      "namespace": "DotnetApi.Services",
+      "type": "WarehouseStockProvider",
+      "name": "GetAvailable",
+      "signature": "GetAvailable(int productId)",
+      "file": "src/DotnetApi/Services/WarehouseStockProvider.cs",
+      "line": 10,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 11,
+          "expression": "Stock.TryGetValue(productId, out var available) ? available : throw new StockUnavailableException(productId)"
+        }
+      ]
+    },
+    "m21": {
+      "namespace": "DotnetApi.Services",
+      "type": "SeasonalDiscountPolicy",
+      "name": "IsWinter",
+      "signature": "IsWinter()",
+      "file": "src/DotnetApi/Services/SeasonalDiscountPolicy.cs",
+      "line": 9,
+      "calls": [],
+      "returns": [
+        {
+          "kind": "return",
+          "line": 9,
+          "expression": "DateTime.UtcNow.Month is 12 or 1 or 2"
+        }
+      ]
+    }
+  },
+  "diagnostics": []
+}
